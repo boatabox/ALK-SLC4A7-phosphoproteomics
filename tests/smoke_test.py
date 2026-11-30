@@ -25,9 +25,9 @@ with tempfile.TemporaryDirectory() as folder:
     (p/'sites.txt').write_text('\n'.join(d.site_id)+'\n')
     (p/'genes.txt').write_text('ALK\nGAB1\nFRS2\nGAB2\n')
     run('alk_phospho_scores.py',p/'plist.tsv','--timepoints','article','--out',p/'alk')
-    assert len(list((p/'alk').glob('*.svg')))==7
+    assert len(list((p/'alk').glob('*.svg')))==4
     run('adaptor_phospho_scores.py',p/'plist.tsv','--timepoints','article','--out',p/'adaptor')
-    assert (p/'adaptor/adaptor_scores.svg').stat().st_size>0
+    assert (p/'adaptor/mean_sd.svg').stat().st_size>0
     # Verify SD bounds against known input scores for both integrated scripts.
     import numpy as np
     for folder, genes in [('alk', ['ALK']), ('adaptor', ['GAB1', 'GAB2', 'FRS2'])]:
@@ -42,10 +42,10 @@ with tempfile.TemporaryDirectory() as folder:
                 r = bounds[bounds.residue == residue].iloc[j]
                 np.testing.assert_allclose([r.center, r.lower, r.upper], [mean, mean-sd, mean+sd])
                 assert r.n_sites == len(scores)
-                total = pd.read_csv(p/folder/'total_sd.tsv', sep='\t')
+                total = pd.read_csv(p/folder/'mean_sd.tsv', sep='\t')
                 row = total[total.residue == residue].iloc[j]
-                np.testing.assert_allclose([row.total, row.sd, row.lower, row.upper],
-                                           [scores.sum(), sd, scores.sum()-sd, scores.sum()+sd])
+                np.testing.assert_allclose([row["mean"], row.sd, row.lower, row.upper],
+                                           [mean, sd, mean-sd, mean+sd])
     print('PASS: Integrated ALK and adaptor SD calculations and SVG/TSV output')
     run('dotplot.py',p/'plist.tsv','--sites',p/'sites.txt','--timepoints','article','--out',p/'dot.svg')
     assert (p/'dot.svg').stat().st_size>0
