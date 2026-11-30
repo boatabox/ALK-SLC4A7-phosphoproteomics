@@ -19,7 +19,7 @@ for direction in ['increased','decreased']:
     if not ((sizes >= 0).all() and (sizes % 1 == 0).all() and sizes.sum() > 0):
         raise ValueError('Counts must be nonnegative integers with a positive total')
     fig, ax = plt.subplots(figsize=(3.35,3.35))
-    wedges, _ = ax.pie(sizes, startangle=90, colors=['#0087B0','#DA5E50','#00C824'], wedgeprops={'edgecolor':'black','linewidth':.4})
+    wedges, _ = ax.pie(sizes, startangle=140, colors=['#0087B0','#DA5E50','#00A08A'], wedgeprops={'edgecolor':'black','linewidth':.4})
     ax.set_title(f'{direction.capitalize()} phosphorylation (ALKAL2, 15 min)')
     ax.legend(wedges, [f'{label} (N={int(size)})' for label,size in zip(d.index,sizes)], loc='center left', bbox_to_anchor=(1,.5))
     ax.axis('equal')

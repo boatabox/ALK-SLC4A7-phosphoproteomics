@@ -140,7 +140,7 @@ pd.DataFrame([(a,b,correlation_matrix.loc[a,b]) for a,b in G.edges], columns=["s
 
 
 # Cluster-specific pY and mTOR pathway views (Fig. S3B/C).
-mtor_gene_file = args.mtor_genes or Path(__file__).resolve().parents[1] / 'data' / 'mtor_genes.txt'
+mtor_gene_file = args.mtor_genes or Path(__file__).resolve().parents[1] / 'data' / 'kinase_mtor_labels.txt'
 mtor_genes = {g.strip() for g in mtor_gene_file.read_text().splitlines() if g.strip()}
 for cluster_id in sorted(set(partition.values())):
     cluster_graph = G.subgraph([node for node, cid in partition.items() if cid == cluster_id])

@@ -1,103 +1,86 @@
-"""Mean and SD phosphosite score profiles for ALK."""
+"""Summed phosphosite scores and SD shading by residue type."""
 import argparse
 from pathlib import Path
 import matplotlib
-matplotlib.use("Agg")
-import pandas as pd
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('input', type=Path, help='Tab-delimited plist.txt; see data/README.md')
+parser.add_argument('--timepoints', choices=['article', 'notebook'], default='article',
+                    help='Use notebook only for the original column-to-axis mapping')
+parser.add_argument('--out', type=Path, required=True)
 
-def plot_mean_sd(site_scores, time_units, group, out):
-    """Plot the mean and population SD across sites, separately by residue."""
-    records = []
-    for i, residue in enumerate(['Y', 'T', 'S']):
-        fig, ax = plt.subplots(figsize=(12, 8))
-        scores = np.asarray(site_scores[residue], dtype=float)
-        if scores.size:
-            if np.isinf(scores).any():
-                raise ValueError("Infinite phosphosite score")
-            center = np.nanmean(scores, axis=0)
-            sd = np.nanstd(scores, axis=0, ddof=0)
-            lower, upper = center - sd, center + sd
-            color = ['#1f77b4', '#ff7f0e', '#2ca02c'][i]
-            ax.semilogx(time_units, center, label=f"{group} - {residue}", linewidth=2, color=color)
-            ax.fill_between(time_units, lower, upper, alpha=0.2, color=color)
-            ax.legend()
-            for t, c, lo, hi, n in zip(time_units, center, lower, upper,
-                                        np.sum(~np.isnan(scores), axis=0)):
-                records.append((group, residue, t, c, lo, hi, n))
-        ax.set(xlabel="Minutes (Log Scale)", ylabel="Mean phosphosite score",
-               title=f"Phosphorylation type {residue}: mean ± SD")
-        ax.grid(True)
-        fig.savefig(out / f"mean_sd_{residue}.svg", bbox_inches="tight")
-        plt.close(fig)
-    pd.DataFrame(records, columns=['group', 'residue', 'time_min', 'center', 'lower', 'upper', 'n_sites']).to_csv(
-        out / 'profile_bounds.tsv', sep='\t', index=False)
-
-# Load your data from the input text file into a DataFrame
-parser = argparse.ArgumentParser(description="phospho score calculation")
-parser.add_argument("input", type=Path, help="Prepared wide TSV; see data/README.md")
-parser.add_argument("--timepoints", default="article", choices=["article"])
-parser.add_argument("--out", type=Path, required=True)
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
-data = pd.read_csv(args.input, sep="\t")
-
-# Define a list of time point columns, excluding the 0 min time point
-time_columns = ["fc 15min", "fc 1h", "fc 3h", "fc 6h", "fc 24h"]
-
-# Define time units in minutes, starting from 15 min
-time_units = [15, 60, 180, 360, 1440]
-required = {"gene name", "pt", *time_columns, *("q " + c.split()[-1] for c in time_columns)}
-if not required.issubset(data.columns):
-    raise ValueError(f"Missing columns: {required - set(data.columns)}")
-
-# Define proteins of interest
+data = pd.read_csv(args.input, sep='\t')
 proteins_of_interest = ['ALK']
 
-# Define phosphorylation types
+# The article time points. The notebook option explicitly preserves the
+# original positional mapping of the old plist headers to the plotted times.
+time_units = [1, 15, 60, 180, 360, 1440]
+columns = ['1min', '15min', '1h', '3h', '6h', '24h']
+if args.timepoints == 'notebook':
+    columns = ['1min', '15min', '30min', '1h', '6h', '24h']
+required = {'gene name', 'pt'} | {prefix + t for t in columns[1:] for prefix in ('fc ', 'q ')}
+if not required.issubset(data.columns):
+    raise ValueError(f'Missing columns: {required - set(data.columns)}')
+if ('fc 1min' in data.columns) != ('q 1min' in data.columns):
+    raise ValueError('Provide both reference columns or neither')
+
 phospho_types = ['Y', 'T', 'S']
-site_scores = {residue: [] for residue in phospho_types}
+line_colors = ['#00A08A', '#DA5E50', '#0087B0']
+total_phospho_scores = {r: np.zeros(len(time_units)) for r in phospho_types}
+std_deviation = {r: np.zeros(len(time_units)) for r in phospho_types}
+counts = {r: np.zeros(len(time_units), dtype=int) for r in phospho_types}
+for residue in phospho_types:
+    for gene in proteins_of_interest:
+        selected = data[(data['gene name'] == gene) & (data['pt'] == residue)]
+        if selected.empty:
+            continue
+        phospho_scores = []
+        for _, row in selected.iterrows():
+            scores = []
+            for t in columns:
+                fc, q = 'fc ' + t, 'q ' + t
+                # The q column already contains negative-log-transformed q.
+                scores.append(float(row[fc]) * float(row[q]) if fc in data.columns else 0.0)
+            phospho_scores.append(scores)
+        a = np.asarray(phospho_scores, dtype=float)
+        if np.isinf(a).any():
+            raise ValueError('Infinite phosphosite score')
+        total_phospho_scores[residue] += np.nansum(a, axis=0)
+        # For a single protein this is its site-level population SD. For
+        # multiple proteins this is the sum of their individual SDs.
+        std_deviation[residue] += np.nanstd(a, axis=0, ddof=0)
+        counts[residue] += np.sum(~np.isnan(a), axis=0)
+        if "fc 1min" not in data.columns:
+            counts[residue][0] = 0
 
-# Collect individual phosphosite scores for each residue type.
-for phospho_type in phospho_types:
-    selected = data[(data["gene name"].isin(proteins_of_interest)) &
-                    (data["pt"] == phospho_type)]
-    for _, row in selected.iterrows():
-        phosphoscores = []
-        for time_column in time_columns:
-            q_column = "q " + time_column.split()[-1]
-            # q is already negative-log transformed in the input file.
-            phosphoscores.append(row[time_column] * row[q_column])
-        site_scores[phospho_type].append(phosphoscores)
-
-# Plot mean ± SD from the same individual site scores.
-plot_mean_sd(site_scores, time_units, 'ALK', args.out)
-
-# Combined residue-type mean profiles with site-level SD (Fig. 1B-style).
-# The control is the zero log-fold-change reference, displayed at x=1
-# solely to allow the reference point on a logarithmic time axis.
-fig, ax = plt.subplots(figsize=(6, 4))
+fig, ax = plt.subplots(figsize=(12, 6))
 records = []
-colors = {'Y': '#00A651', 'T': '#DA5E50', 'S': '#0087B0'}
-for residue in ['Y', 'S', 'T']:
-    scores = np.asarray(site_scores[residue], dtype=float)
-    if not scores.size:
-        continue
-    n = np.sum(~np.isnan(scores), axis=0)
-    center = np.nanmean(scores, axis=0)
-    center[n == 0] = np.nan
-    sd = np.nanstd(scores, axis=0, ddof=0)
+for residue, color in zip(phospho_types, line_colors):
+    center = total_phospho_scores[residue]
+    sd = std_deviation[residue]
+    # The reference value is assigned for plotting, not divided by control.
+    center[0] = 1
     lower, upper = center - sd, center + sd
-    ax.semilogx([1, *time_units], np.r_[0, center], color=colors[residue], label=f'p{ {"Y":"Tyr","S":"Ser","T":"Thr"}[residue]}')
-    ax.fill_between([1, *time_units], np.r_[0, lower], np.r_[0, upper], color=colors[residue], alpha=0.2)
-    records.extend(zip([residue]*len(time_units), time_units, center, sd, lower, upper, n))
-for t in time_units:
-    ax.axvline(t, color='gray', linestyle='--', linewidth=.6)
-ax.set(xlabel='Minutes (log scale; control shown at 1)', ylabel='Mean phosphosite score')
-if records:
-    ax.legend()
-fig.savefig(args.out / 'mean_sd.svg', bbox_inches='tight')
+    ax.plot(time_units, center, label=f'Total {residue} Phosphoscore', linewidth=4, color=color)
+    ax.fill_between(time_units, lower, upper, color=color, alpha=0.2)
+    records.extend(zip([residue]*len(time_units), time_units, columns, center, sd,
+                       lower, upper, counts[residue]))
+for time_point in time_units:
+    ax.axvline(time_point, color='gray', linestyle='--', linewidth=1.5)
+ax.set_xlabel('Time (Log-minutes)', fontsize=20, fontweight='bold')
+ax.set_ylabel('Phosphoscore', fontsize=20, fontweight='bold')
+ax.set_title('pAlk', fontsize=24, fontweight='bold')
+ax.tick_params(labelsize=14)
+ax.set_xscale('log')
+for ext in ('svg', 'pdf', 'png'):
+    fig.savefig(args.out / f'total_sd.{ext}', bbox_inches='tight')
 plt.close(fig)
-pd.DataFrame(records, columns=['residue','time_min','mean','sd','lower','upper','n_sites']).to_csv(args.out / 'mean_sd.tsv', sep='\t', index=False)
+pd.DataFrame(records, columns=['residue', 'time_min', 'input_time_label', 'total',
+                              'sd_width', 'lower', 'upper', 'n_sites']).to_csv(
+    args.out / 'total_sd.tsv', sep='\t', index=False)

@@ -10,7 +10,9 @@ One row per unique site; headers (separated by tabs):
 site_id	gene name	pt	ps	fc 15min	q 15min	fc 1h	q 1h	fc 3h	q 3h	fc 6h	q 6h	fc 24h	q 24h
 ```
 
-`pt` is S, T or Y; `ps` is the residue position/label. `fc` is average log2 fold change against the appropriate control; `q` stores −log10(q), calculated during preparation of `plist.txt`. The scripts multiply the `fc` and `q` columns directly to calculate individual phosphorylation scores. If starting with raw q-values in Excel, apply `=-LOG10(cell)` once before exporting; for example, a raw q-value of 0.01 becomes 2. Check zero or missing values against the source convention; do not introduce an undocumented replacement. Do not transform a column that already contains −log10(q). The profile scripts ignore NaN for site-level mean and population SD; the combined plot does not display all-missing time points. An exact adaptor gene list may be provided with `--genes`; gene aliases must be matched to the source annotation explicitly.
+`pt` is S, T or Y; `ps` is the residue position/label. `fc` is average log2 fold change against the appropriate control; `q` stores −log10(q), calculated during preparation of `plist.txt`. The scripts multiply the `fc` and `q` columns directly to calculate individual phosphorylation scores. If starting with raw q-values in Excel, apply `=-LOG10(cell)` once before exporting; for example, a raw q-value of 0.01 becomes 2. Check zero or missing values against the source convention; do not introduce an undocumented replacement. Do not transform a column that already contains −log10(q). The profile scripts use `np.nansum` and `np.nanstd` (population SD). For adaptor profiles, within-protein SDs are added across proteins. An all-missing score slice yields a sum of zero and an undefined SD. The reference score at x=1 is assigned to 1; optional `fc 1min` and `q 1min` columns are used to calculate the reference SD, otherwise the SD is zero. An exact adaptor gene list may be provided with `--genes`; gene aliases must be matched to the source annotation explicitly.
+
+The original `plist.txt` headers included `gene name`, `phospho site`, `fc 15min`, `q 15min`, `fc 30min`, `q 30min`, `fc 1h`, `q 1h`, `fc 6h`, `q 6h`, `fc 24h`, `q 24h`, `ps`, `pt`. The ALK notebook plotted these five measured columns at 15, 60, 180, 360 and 1440 minutes, respectively. For article-labelled input use the default mode; for that exact original positional mapping use `--timepoints notebook` in the profile scripts. Verify the correspondence against Dataset S1 before renaming any source columns. `site_id` is needed for dot plots and matrix preparation, not the protein profiles.
 
 ## Dot plots
 
@@ -24,7 +26,7 @@ First column: unique gene-prefixed site ID (e.g. `ALK_Y1604`, or full identity w
 python scripts/prepare_network_matrix.py data/plist.txt --genes data/kinase_genes.txt --out data/kinase_heatmap.tsv
 ```
 
-For node highlighting, IDs must contain `_Y` for pY and start with the gene symbol followed by `_` for the mTOR view. Preserve consistent IDs across tables; map to full source identifiers if needed. The included `mtor_genes.txt` supplies the pathway gene list used by the filter; a different exact annotation selection may be passed to the kinase script with `--mtor-genes`.
+For node highlighting, IDs must contain `_Y` for pY and start with the gene symbol followed by `_` for the mTOR view. Preserve consistent IDs across tables; map to full source identifiers if needed. The included `mtor_genes.txt` supplies the broad pathway list used by the filter; `kinase_mtor_labels.txt` supplies the kinase-specific cluster labels. A different selection may be passed with `--mtor-genes`.
 
 ## Chromosomal tracks
 

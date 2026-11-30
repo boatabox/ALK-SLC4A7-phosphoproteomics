@@ -1,4 +1,3 @@
-"""Residue-specific volcano plots."""
 import argparse
 from pathlib import Path
 import matplotlib
@@ -8,9 +7,9 @@ import numpy as np
 from adjustText import adjust_text
 
 # Load data from the text file
-parser = argparse.ArgumentParser(description="volcano plots")
-parser.add_argument("input", type=Path)
-parser.add_argument("--out", type=Path, required=True)
+parser = argparse.ArgumentParser(description='Residue-specific volcano plots')
+parser.add_argument('input', type=Path)
+parser.add_argument('--out', type=Path, required=True)
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 data = np.atleast_1d(np.genfromtxt(args.input, delimiter='\t', dtype=None, names=True, encoding=None))
@@ -23,7 +22,7 @@ if 'fc_15min' in data.dtype.names and 'q_15min' in data.dtype.names:
     pt = data['pt']  # Column 14 (pt)
     ps = data['ps']  # Column 13 (ps)
 else:
-    raise ValueError("Column names not found in the data. See data/README.md.")
+    raise ValueError("Missing input columns; see data/README.md")
 
 # Set a significance threshold (you can adjust this as needed)
 significance_threshold = -np.log10(0.05)
@@ -55,19 +54,19 @@ def create_volcano_plot(pt_value, color):
     is_significant = is_significant[sorted_indices]
 
     # Create a volcano plot with the specified color
-    plt.figure(figsize=(10, 6))
-    plt.scatter(fc_filtered, neg_log_q_filtered, c=color, alpha=0.5)
-    plt.axhline(y=significance_threshold, color='red', linestyle='--')
-    plt.xlabel('Log2 fold change (15 min)')
-    plt.ylabel('-log10(q-value) (15min)')
-    plt.title(f'Volcano Plot for {pt_value}')
-    plt.grid(True)
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.scatter(fc_filtered, neg_log_q_filtered, c=color, alpha=0.5)
+    ax.axhline(y=significance_threshold, color='red', linestyle='--')
+    ax.axhline(y=-significance_threshold, color='red', linestyle='--')
+    ax.set_xlabel('Log2 fold change (15 min)')
+    ax.set_ylabel('-log10(q-value) (15min)')
+    ax.set_title(f'Volcano Plot for {pt_value}')
+    ax.grid(True)
 
     # Set the y-axis limits to start from 0
-    plt.ylim(bottom=0)
+    ax.set_ylim(bottom=0)
 
     # Initialize lists to store label positions and labels for the top 10 FC upregulated significant proteins
-    label_positions = []
     labels = []
 
     # Add labels for the top 10 FC upregulated significant proteins with lines connecting to the dots
@@ -77,22 +76,20 @@ def create_volcano_plot(pt_value, color):
         if is_significant[i]:
             x, y = fc_filtered[i], neg_log_q_filtered[i]
             label = f'{gene_names_filtered[i]} ({ps_filtered[i]})'
-            labels.append(plt.text(x, y, label, fontsize=10, color='black', ha='center', va='bottom'))
-            label_positions.append((x, y))
+            labels.append(ax.text(x, y, label, fontsize=10, color='black', ha='center', va='bottom'))
             count += 1
         i += 1
 
     # Use adjustText to arrange labels without overlap
     adjust_text(labels, arrowprops=dict(arrowstyle='->', color='black', lw=1))
 
-    # Add significant threshold label outside the plot
-    plt.text(plt.xlim()[1] + 0.1, significance_threshold, '', color='red')
+    # Use tight layout to ensure everything fits within the figure area
+    fig.tight_layout()
 
-    plt.tight_layout()
-
-    # Save or display the plot
-    plt.savefig(args.out / f'volcano_plot_{pt_value}.png')
-    plt.close()
+    # Save the figure as a PDF file, which is editable in Affinity Designer
+    fig.savefig(args.out / f'volcano_plot_{pt_value}.pdf', bbox_inches='tight', format='pdf')
+    fig.savefig(args.out / f'volcano_plot_{pt_value}.png', bbox_inches='tight', dpi=300)
+    plt.close(fig)
 
 # Define the colors for 'S', 'Y', and 'T'
 colors = ['#0087B0', '#00A08A', '#DA5E50']

@@ -12,7 +12,7 @@ The source data for these analyses are the complete phosphoproteomics dataset of
 
 For downstream analysis, the average log2 fold changes, q-values and phosphosite annotations at each time point were manually transferred from the phosphoproteomics Excel spreadsheet (the dataset provided as Dataset S1) into a tab-delimited text file (`plist.txt`). The q-values were transformed to −log10(q) during input preparation, before Python analysis.
 
-Individual phosphorylation scores were calculated by multiplying the average log2 fold change by the corresponding −log10(q) value. The scripts use the transformed values directly; no further logarithmic transformation is required. See [data/README.md](data/README.md) for the input column structure and formats.
+Individual phosphorylation scores were calculated by multiplying the log2 fold change by the corresponding −log10(q) value. The scripts use the transformed values directly; no further logarithmic transformation is required. See [data/README.md](data/README.md) for the input column structure and formats.
 
 ## Installation
 
@@ -26,8 +26,8 @@ python -m pip install -r requirements.txt
 
 | Script | Analysis / figure |
 |---|---|
-| `alk_phospho_scores.py` | ALK mean phosphosite profiles ± SD (Fig. 1B) |
-| `adaptor_phospho_scores.py` | Adaptor mean phosphosite profiles ± SD (Fig. 1B) |
+| `alk_phospho_scores.py` | ALK summed phosphosite profiles with SD shading (Fig. 1B) |
+| `adaptor_phospho_scores.py` | Adaptor summed phosphosite profiles with SD shading (Fig. 1B) |
 | `volcano.py` | Residue-specific volcano plots (Fig. 1C) |
 | `dotplot.py` | Phosphosite log2 fold change and significance (Figs. 1D/F, 2A, S1C, S2B) |
 | `kinase_network.py` | Kinase correlation network and pY/mTOR cluster views (Fig. S3A–C) |
@@ -51,9 +51,9 @@ python scripts/phosphorylation_distribution.py --out outputs/distribution
 python scripts/prepare_circos_tracks.py data/chromosome_tracks.txt --out outputs/circos
 ```
 
-Individual phosphorylation scores are the average log2 fold change multiplied by the corresponding −log10(q) value at 15 min, 1 h, 3 h, 6 h and 24 h. ALK and adaptor profiles average individual site scores separately by residue type (pY, pT and pS) at each time point. Adaptor profiles pool sites across the selected adaptor genes. The combined profile (`mean_sd.svg`, `mean_sd.tsv`) shows the mean ± one population SD across individual sites, not biological replicates (NumPy `nanmean` and `nanstd`, `ddof=0`). Missing scores are ignored. The zero-fold-change control reference is displayed at x=1 to accommodate a logarithmic time axis. Separate mean ± SD profiles and numerical bounds are also exported.
+Individual phosphorylation scores are log2 fold change multiplied by the corresponding −log10(q) at each time point. The ALK curves sum the individual site scores separately for pY, pT and pS; shading is the summed score ± one population SD of the individual site scores (`np.nanstd`, ddof=0). The adaptor script sums scores and sums the within-protein SDs separately by residue type, applying the same protein-wise calculation to the adaptor gene selection. This width is not a pooled SD or an uncertainty estimate for the sum. The exact final adaptor shading calculation has not been independently verified. Both scripts assign the plotted reference score at x=1 to 1 (not a division by control), and export `total_sd.svg`, PDF, PNG and `total_sd.tsv`. The default uses the article time points 15 min, 1 h, 3 h, 6 h and 24 h; `--timepoints notebook` explicitly uses the legacy column-to-axis mapping (see data/README.md).
 
-Networks use Pearson correlation thresholds of 0.70 (kinase) and 0.80 (membrane), unweighted Louvain community detection and force-directed layouts. All-zero sites are excluded by default. Missing network scores are replaced by zero. Cluster numbers may vary between runs; identify the relevant community by site membership rather than its numeric label. The kinase script exports pY and mTOR-labelled views for each applicable cluster. Use `--mtor-genes` to supply the pathway selection if different from the included gene list.
+Networks use Pearson correlation thresholds of 0.70 (kinase) and 0.80 (membrane), unweighted Louvain community detection and force-directed layouts. All-zero sites are excluded by default. Missing network scores are replaced by zero. Cluster numbers may vary between runs; identify the relevant community by site membership rather than its numeric label. The kinase script exports pY and mTOR-labelled views for each applicable cluster. Use `--mtor-genes` to supply a different pathway selection; the default `data/kinase_mtor_labels.txt` contains the kinase-specific selection used for the cluster view.
 
 The ordered figure labels in `data/panel_labels/` are reference labels, not unique dataset IDs. Match them to the full site identifiers in Dataset S1 and provide those IDs to the dot-plot script. Fig. 1F contains ten displayed rows per residue type; the selection is specified by those rows rather than a newly assumed ranking criterion.
 

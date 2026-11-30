@@ -45,11 +45,12 @@ cmap = plt.cm.RdBu_r
 for i in range(len(ids)):
     for j in range(len(labels)):
         if np.isfinite(fc[i,j]) and np.isfinite(q[i,j]):
-            ax.scatter(j, i, s=q[i,j]*300, color=cmap(norm(fc[i,j])), edgecolor='black', linewidth=.4, alpha=.7)
+            ax.scatter(j, i, s=q[i,j]*300, color=cmap(norm(fc[i,j])), edgecolor='black', linewidth=2.5, alpha=.7)
 ax.set_xticks(range(len(labels)), labels)
 ax.set_yticks(range(len(ids)), display_labels)
+# The site list is in top-to-bottom panel order.
 ax.invert_yaxis()
-fig.colorbar(plt.cm.ScalarMappable(norm=norm,cmap=cmap), ax=ax, label='Average log2 fold change')
+fig.colorbar(plt.cm.ScalarMappable(norm=norm,cmap=cmap), ax=ax, label='Log2 fold change')
 handles = [ax.scatter([], [], s=k*300, color='gray', edgecolor='black', linewidth=.4, label=str(k)) for k in [1,2,3,4]]
 ax.legend(handles=handles, title='-log10(q-value)', loc='upper left', bbox_to_anchor=(1.34, .55), labelspacing=1.5)
 fig.savefig(args.out, bbox_inches='tight')

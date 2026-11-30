@@ -25,28 +25,33 @@ with tempfile.TemporaryDirectory() as folder:
     (p/'sites.txt').write_text('\n'.join(d.site_id)+'\n')
     (p/'genes.txt').write_text('ALK\nGAB1\nFRS2\nGAB2\n')
     run('alk_phospho_scores.py',p/'plist.tsv','--timepoints','article','--out',p/'alk')
-    assert len(list((p/'alk').glob('*.svg')))==4
+    assert (p/'alk/total_sd.svg').stat().st_size>0
     run('adaptor_phospho_scores.py',p/'plist.tsv','--timepoints','article','--out',p/'adaptor')
-    assert (p/'adaptor/mean_sd.svg').stat().st_size>0
-    # Verify SD bounds against known input scores for both integrated scripts.
     import numpy as np
     for folder, genes in [('alk', ['ALK']), ('adaptor', ['GAB1', 'GAB2', 'FRS2'])]:
-        bounds = pd.read_csv(p/folder/'profile_bounds.tsv', sep='\t')
-        assert len(bounds) == 15
-        assert len(list((p/folder).glob('mean_sd_*.svg'))) == 3
+        bounds = pd.read_csv(p/folder/'total_sd.tsv', sep='\t')
+        assert len(bounds) == 18
+        assert (p/folder/'total_sd.pdf').stat().st_size>0
         for residue in ['Y', 'T', 'S']:
             sub = d[d['gene name'].isin(genes) & (d.pt == residue)]
+            ref = bounds[(bounds.residue == residue) & (bounds.time_min == 1)].iloc[0]
+            np.testing.assert_allclose([ref.total, ref.sd_width], [1, 0])
             for j, k in enumerate(t):
                 scores = sub['fc '+k] * sub['q '+k]
-                mean, sd = np.mean(scores), np.std(scores, ddof=0)
-                r = bounds[bounds.residue == residue].iloc[j]
-                np.testing.assert_allclose([r.center, r.lower, r.upper], [mean, mean-sd, mean+sd])
+                total = scores.sum()
+                sd = sum(np.std(g['fc '+k] * g['q '+k], ddof=0) for _, g in sub.groupby('gene name'))
+                r = bounds[bounds.residue == residue].iloc[j+1]
+                np.testing.assert_allclose([r.total, r.sd_width, r.lower, r.upper], [total, sd, total-sd, total+sd])
                 assert r.n_sites == len(scores)
-                total = pd.read_csv(p/folder/'mean_sd.tsv', sep='\t')
-                row = total[total.residue == residue].iloc[j]
-                np.testing.assert_allclose([row["mean"], row.sd, row.lower, row.upper],
-                                           [mean, sd, mean-sd, mean+sd])
-    print('PASS: Integrated ALK and adaptor SD calculations and SVG/TSV output')
+    # The historical header mapping is opt-in and exports the source labels.
+    legacy=d.rename(columns={'fc 1h':'fc 30min','q 1h':'q 30min','fc 3h':'fc 1h','q 3h':'q 1h'})
+    legacy.to_csv(p/'legacy.tsv',sep='\t',index=False)
+    run('alk_phospho_scores.py',p/'legacy.tsv','--timepoints','notebook','--out',p/'legacy')
+    h=pd.read_csv(p/'legacy/total_sd.tsv',sep='\t')
+    a=pd.read_csv(p/'alk/total_sd.tsv',sep='\t')
+    np.testing.assert_allclose(h.total,a.total)
+    assert h.loc[h.time_min==60,'input_time_label'].eq('30min').all()
+    print('PASS: ALK and adaptor summed scores, SD bounds and reference; legacy mapping')
     run('dotplot.py',p/'plist.tsv','--sites',p/'sites.txt','--timepoints','article','--out',p/'dot.svg')
     assert (p/'dot.svg').stat().st_size>0
     run('prepare_network_matrix.py',p/'plist.tsv','--genes',p/'genes.txt','--timepoints','article','--out',p/'matrix.tsv')
