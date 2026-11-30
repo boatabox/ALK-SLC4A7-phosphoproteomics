@@ -34,7 +34,6 @@ python -m pip install -r requirements.txt
 | `membrane_network.py` | Plasma membrane correlation network and pY cluster views (Fig. S3D–E) |
 | `phosphorylation_distribution.py` | Residue counts and pie charts (Fig. S1B) |
 | `prepare_circos_tracks.py` | Chromosomal track preparation for Circos in Galaxy (Fig. S1A) |
-| `mtor_gene_filter.py` | mTOR pathway gene selection |
 | `exploratory_go_enrichment.py` | Gene-list enrichment using g:Profiler |
 | `prepare_network_matrix.py` | Optional utility for forming network score matrices |
 
