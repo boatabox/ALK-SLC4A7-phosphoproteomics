@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+outputs/
+data/*
+!data/README.md
+!data/mtor_genes.txt
+!data/panel_labels/
+!data/panel_labels/*.txt
