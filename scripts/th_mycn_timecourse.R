@@ -9,7 +9,11 @@ library(patchwork)
 
 TIMEPOINTS_WEEKS <- c(1, 2, 6)
 FIG_FONT <- "Arial" # same font for other plots
-OUT_PDF  <- "results/figs/Fig4L_timecourse_aug2026_v2.pdf"
+args <- commandArgs(trailingOnly = TRUE)
+if (length(args) != 2 || args[1] != "--out") {
+  stop("Usage: Rscript scripts/th_mycn_timecourse.R --out <output.pdf>")
+}
+OUT_PDF <- args[2]
 
 # Selected a priori from the pathway characterised in this study
 # - What is listed in KEGG module M00051 (De novo pyrimidine biosynthesis) of pathway ko00240 (Pyrimidine metabolism)
@@ -193,6 +197,7 @@ fig4L <- wrap_plots(
 # Save figure
 # ----------------
 
+dir.create(dirname(OUT_PDF), recursive = TRUE, showWarnings = FALSE)
 ggsave(OUT_PDF, fig4L, width = 100, height = 60, unit = "mm",
        device = cairo_pdf, bg = "transparent")
 

@@ -22,6 +22,12 @@ Python 3.10+:
 python -m pip install -r requirements.txt
 ```
 
+R (Fig. 4L):
+
+```sh
+Rscript requirements.R
+```
+
 ## Analysis scripts
 
 | Script | Analysis / figure |
@@ -30,6 +36,7 @@ python -m pip install -r requirements.txt
 | `adaptor_phospho_scores.py` | Adaptor summed phosphosite profiles with SD shading (Fig. 1B) |
 | `volcano.py` | Residue-specific volcano plots (Fig. 1C) |
 | `dotplot.py` | Phosphosite log2 fold change and significance (Figs. 1D/F, 2A, S1C, S2B) |
+| `th_mycn_timecourse.R` | TH-MYCN ganglion expression time course (Fig. 4L) |
 | `kinase_network.py` | Kinase correlation network and pY/mTOR cluster views (Fig. S3A–C) |
 | `membrane_network.py` | Plasma membrane correlation network and pY cluster views (Fig. S3D–E) |
 | `phosphorylation_distribution.py` | Residue counts and pie charts (Fig. S1B) |
@@ -44,6 +51,8 @@ python scripts/alk_phospho_scores.py data/plist.txt --out outputs/alk
 python scripts/adaptor_phospho_scores.py data/plist.txt --out outputs/adaptors
 python scripts/volcano.py data/plist.txt --out outputs/volcano
 python scripts/dotplot.py data/plist.txt --sites data/fig1d_sites.txt --out outputs/fig1d.svg
+Rscript scripts/prepare_th_mycn.R
+Rscript scripts/th_mycn_timecourse.R --out outputs/Fig4L_timecourse.pdf
 python scripts/kinase_network.py data/kinase_heatmap.tsv --out outputs/kinases
 python scripts/membrane_network.py data/membrane_heatmap.tsv --out outputs/membrane
 python scripts/phosphorylation_distribution.py --out outputs/distribution
@@ -55,6 +64,8 @@ Individual phosphorylation scores are log2 fold change multiplied by the corresp
 Networks use Pearson correlation thresholds of 0.70 (kinase) and 0.80 (membrane), unweighted Louvain community detection and force-directed layouts. All-zero sites are excluded by default. Missing network scores are replaced by zero. Cluster numbers may vary between runs; identify the relevant community by site membership rather than its numeric label. The kinase script exports pY and mTOR-labelled views for each applicable cluster. Use `--mtor-genes` to supply a different pathway selection; the default `data/kinase_mtor_labels.txt` contains the kinase-specific selection used for the cluster view.
 
 The ordered figure labels in `data/panel_labels/` are reference labels, not unique dataset IDs. Match them to the full site identifiers in Dataset S1 and provide those IDs to the dot-plot script. Fig. 1F contains ten displayed rows per residue type; the selection is specified by those rows rather than a newly assumed ranking criterion.
+
+Figure 4L uses E-MTAB-3247 and GPL10787. The preparation script downloads the data and creates the RDS inputs.
 
 ## Chromosomal visualization (Fig. S1A)
 
