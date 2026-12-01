@@ -1,6 +1,6 @@
 # ALK–SLC4A7 phosphoproteomics analysis
 
-Python scripts for the downstream phosphoproteomics analysis of ALK signaling in NB1 neuroblastoma cells. Analysis code contributed by Joel Johansson.
+Python scripts for the downstream phosphoproteomics analysis of ALK signaling in NB1 neuroblastoma cells. Analysis code contributed by Joel Johansson in python and Arne Claeys in R.
 
 ## Publication and source data
 
@@ -79,3 +79,43 @@ Software references:
 ## Validation
 
 Run `python tests/smoke_test.py` for synthetic-input checks. See [VALIDATION.md](VALIDATION.md). Exact panel reproduction requires the publication dataset, full site selections and original network annotations. This repository covers the NB1 phosphoproteomics analyses contributed by Joel Johansson.
+
+## Gene expression analysis (Figure 4L)
+
+**Author:** Arne Claeys
+
+**Script:** `fig4L_th_mycn_timecourse.R`
+
+**Data source:** [E-MTAB-3247](https://www.ebi.ac.uk/biostudies/arrayexpress/studies/E-MTAB-3247)
+
+This R script reproduces the time-course gene expression analysis of the ALK/SLC4A7 pyrimidine axis in TH-MYCN transgenic and wild-type mouse sympathetic ganglia at 1, 2 and 6 weeks of age.
+
+The analysis focuses on six a priori selected genes: Alk, Slc4a7, Cad, Dhodh, Umps and Rrm2.
+
+### Analysis workflow
+
+- Selection of the highest-mean expression probe per gene.
+- Differential expression analysis using limma.
+- Moderated F-tests across genotype contrasts at three time points.
+- Benjamini–Hochberg correction across the six selected genes.
+- Visualization of mean log2 expression ± SEM.
+
+### R dependencies
+
+- tidyverse
+- limma
+- patchwork
+- ggpubr
+- statmod
+
+### Input data
+
+The script requires the following preprocessed input files derived from E-MTAB-3247:
+
+- `data/th_mycn.rds`
+- `data/th_mycn_pheno.rds`
+
+### Output
+
+- Figure 4L (`results/figs/Fig4L_timecourse_aug2026_v2.pdf`)
+- Differential expression statistics, including log2 fold changes, moderated F-statistics and adjusted p-values.
