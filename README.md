@@ -30,19 +30,19 @@ Rscript requirements.R
 
 ## Analysis scripts
 
-| Script | Analysis / figure |
-|---|---|
-| `alk_phospho_scores.py` | ALK summed phosphosite profiles with SD shading (Fig. 1B) |
-| `adaptor_phospho_scores.py` | Adaptor summed phosphosite profiles with SD shading (Fig. 1B) |
-| `volcano.py` | Residue-specific volcano plots (Fig. 1C) |
-| `dotplot.py` | Phosphosite log2 fold change and significance (Figs. 1D/F, 2A, S1C, S2B) |
-| `th_mycn_timecourse.R` | TH-MYCN ganglion expression time course (Fig. 4L) |
-| `kinase_network.py` | Kinase correlation network and pY/mTOR cluster views (Fig. S3A–C) |
-| `membrane_network.py` | Plasma membrane correlation network and pY cluster views (Fig. S3D–E) |
-| `phosphorylation_distribution.py` | Residue counts and pie charts (Fig. S1B) |
-| `prepare_circos_tracks.py` | Chromosomal track preparation for Circos in Galaxy (Fig. S1A) |
-| `exploratory_go_enrichment.py` | Gene-list enrichment using g:Profiler |
-| `prepare_network_matrix.py` | Optional utility for forming network score matrices |
+| **Script** | **Analysis / Figure** |
+| --- | --- |
+| `fig1B_alk_phosphorylation_dynamics.py` | Temporal dynamics of ALK phosphosite scores with SD-based shading |
+| `fig1B_adaptor_protein_phosphorylation_dynamics.py` | Temporal dynamics of adaptor protein phosphosite scores with SD-based shading |
+| `fig1C_differential_phosphorylation_volcano.py` | Residue-specific visualization of differential phosphorylation |
+| `phosphosite_abundance_significance_dotplot.py` | Phosphosite log2 fold changes and statistical significance (Figs. 1D, 1F, 2A, S1C, S2B) |
+| `fig4L_th_mycn_timecourse.R` | Temporal gene expression analysis of the ALK/SLC4A7 pyrimidine axis in TH-MYCN ganglia |
+| `figS3ABC_kinase_phosphorylation_network.py` | Correlation-based network analysis and community detection of kinase phosphorylation profiles |
+| `figS3DE_plasma_membrane_phosphorylation_network.py` | Correlation-based network analysis and community detection of plasma membrane protein phosphorylation profiles |
+| `figS1B_phosphorylation_residue_distribution.py` | Quantitative distribution of serine, threonine and tyrosine phosphorylation sites |
+| `figS1A_chromosomal_phosphorylation_mapping.py` | Preparation of chromosomal phosphorylation tracks for Circos visualization in Galaxy |
+| `exploratory_functional_enrichment.py` | Exploratory functional enrichment analysis using g:Profiler |
+| `prepare_phosphosite_score_matrix.py` | Optional preprocessing utility for phosphosite correlation analysis |
 
 ## Running the analysis
 
